@@ -1,0 +1,29 @@
+# Python
+*__pycache__/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+
+# Testing / coverage
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Claude
+.claude/
+CLAUDE.local.md
+
+# Project specific folders and files

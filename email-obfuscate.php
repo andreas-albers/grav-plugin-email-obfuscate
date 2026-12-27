@@ -2,11 +2,11 @@
 namespace Grav\Plugin;
 
 use Grav\Common\Plugin;
-use Grav\Common\Grav;
 use RocketTheme\Toolbox\Event\Event;
+use Twig\TwigFilter;
 
 /**
- * Class EmailEncryptPlugin
+ * Class EmailObfuscatePlugin
  * @package Grav\Plugin
  */
 class EmailObfuscatePlugin extends Plugin
@@ -45,7 +45,9 @@ class EmailObfuscatePlugin extends Plugin
             // Put your main events here
             'onTwigInitialized' => ['onTwigInitialized', 0],
             'onAssetsInitialized' => ['onAssetsInitialized', 0],
-            'onMarkdownInitialized' => ['onMarkdownInitialized', 0]
+            'onMarkdownInitialized' => ['onMarkdownInitialized', 0],
+            // Only fired by Grav 2.0+
+            'onBuildTwigSandboxPolicy' => ['onBuildTwigSandboxPolicy', 0]
         ]);
     }
 
@@ -62,7 +64,8 @@ class EmailObfuscatePlugin extends Plugin
         // Add function to handle this
         $markdown->inlineObfuscateMail = function($excerpt)
         {
-            $re = '/\$([a-zA-Z0-9]+[._\-0-9a-zA-Z]*@[a-zA-Z0-9]+[._\-0-9a-zA-Z]*\.[a-zA-Z]{2,})\$/m';
+            // The excerpt starts at the '$' marker, so the match has to start there as well
+            $re = '/^\$([a-zA-Z0-9]+[._+\-0-9a-zA-Z]*@[a-zA-Z0-9]+[._\-0-9a-zA-Z]*\.[a-zA-Z]{2,})\$/';
 
             if (preg_match($re, $excerpt['text'], $matches))
             {
@@ -90,8 +93,20 @@ class EmailObfuscatePlugin extends Plugin
     public function onTwigInitialized(Event $e)
     {
         $this->grav['twig']->twig()->addFilter(
-            new \Twig_SimpleFilter('obfuscate', [$this, 'writeObfuscatedEmailSpan'])
+            new TwigFilter('obfuscate', [$this, 'writeObfuscatedEmailSpan'], ['is_safe' => ['html']])
         );
+    }
+
+    /**
+     * Allow the obfuscate filter in page content, which Grav 2.0 renders in a Twig sandbox
+     *
+     * @param Event $e
+     */
+    public function onBuildTwigSandboxPolicy(Event $e): void
+    {
+        $filters = $e['filters'];
+        $filters[] = 'obfuscate';
+        $e['filters'] = $filters;
     }
 
     /**
@@ -104,12 +119,17 @@ class EmailObfuscatePlugin extends Plugin
 
     public function writeObfuscatedEmailSpan($address)
     {
+        $address = (string) $address;
+        if ($address === '') {
+            return '';
+        }
+
         $encrypted = $this->encryptEmail($address);
         $no_script_txt = $this->grav['language']->translate(['PLUGIN_EMAIL_OBFUSCATE.NOSCRIPT']);
         $txt = "<span class=\"encrypted-email\" data-key=\"";
-        $txt .= $encrypted['data-key'];
+        $txt .= htmlspecialchars($encrypted['data-key'], ENT_QUOTES, 'UTF-8');
         $txt .= "\" data-coded=\"";
-        $txt .= $encrypted['data-coded'];
+        $txt .= htmlspecialchars($encrypted['data-coded'], ENT_QUOTES, 'UTF-8');
         $txt .= "\">$no_script_txt</span>";
         return $txt;
     }
@@ -138,18 +158,20 @@ class EmailObfuscatePlugin extends Plugin
         $cipher = $mixedkey;
 
         // Obfuscate $address using $cipher and store as $coded
-        $shift = strlen($address);
-        for ($j=0; $j<strlen($address); $j++)
+        // Split into unicode characters, as decrypt-email.js does, so both use the same shift
+        $chars = preg_split('//u', $address, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $shift = count($chars);
+        foreach ($chars as $char)
         {
-            if (strpos($cipher,$address[$j]) == -1 )
+            $pos = strpos($cipher, $char);
+            if ($pos === false)
             {
-                $chr = $address[$j];
-                $coded .= $address[$j];
+                // Characters that are not part of the cipher are kept as they are
+                $coded .= $char;
             }
             else
             {
-                $chr = (strpos($cipher,$address[$j]) + $shift) % strlen($cipher);
-                $coded .= $cipher[$chr];
+                $coded .= $cipher[($pos + $shift) % strlen($cipher)];
             }
         }
         return array(

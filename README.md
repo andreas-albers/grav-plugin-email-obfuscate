@@ -1,7 +1,11 @@
 # Email Obfuscate Plugin
 
-The **Email Obfuscate** plugin is an extension for [Grav CMS](https://github.com/getgrav/grav). The Plugin provides markdown and twig functionality to convert mail adresses to JavaScript obfuscated mailto links to prevent spam.  
-This plugin is based on and provides similar functionality as the [Antispam Plugin](https://github.com/skinofthesoul/grav-plugin-antispam). The Antispam plugin automatically recognizes and obfuscates email addresses, this plugin provides a twig filter and markdown syntax to manually obfuscate email adresses.
+The **Email Obfuscate** plugin is an extension for [Grav CMS](https://github.com/getgrav/grav). The Plugin provides markdown and twig functionality to convert mail addresses to JavaScript obfuscated mailto links to prevent spam.  
+This plugin is based on and provides similar functionality as the [Antispam Plugin](https://github.com/skinofthesoul/grav-plugin-antispam). The Antispam plugin automatically recognizes and obfuscates email addresses, this plugin provides a twig filter and markdown syntax to manually obfuscate email addresses.
+
+## Requirements
+
+Grav 1.7 or Grav 2.0.
 
 ## Installation
 
@@ -9,7 +13,7 @@ Installing the Email Obfuscate plugin can only be done in a manual way.
 
 ### Manual Installation
 
-To install the plugin manually, download the zip-version of this repository and unzip it under `/your/site/grav/user/plugins`. Then rename the folder to `email-obfuscate`. You can find these files on [GitHub](https://github.com//grav-plugin-email-obfuscate).
+To install the plugin manually, download the zip-version of this repository and unzip it under `/your/site/grav/user/plugins`. Then rename the folder to `email-obfuscate`. You can find these files on [GitHub](https://github.com/andreas-albers/grav-plugin-email-obfuscate).
 
 You should now have all the plugin files under
 
@@ -30,16 +34,32 @@ Note that if you use the Admin Plugin, a file with your configuration named emai
 ## Usage
 
 **Markdown usage:**  
-Enclose an email adress in dollar signs to convert it to an obfuscated mailto link in markdown:
+Enclose an email address in dollar signs to convert it to an obfuscated mailto link in markdown:
 ```markdown
 $john.doe@example.com$
 ```
 **Twig usage:**  
-Use the `|obfuscate` filter to convert an email adress to an obfuscated mailto link in twig (dont't forget to append the `|raw` filter).
+Use the `|obfuscate` filter to convert an email address to an obfuscated mailto link in twig.
 ```twig
 {% set email = "john.doe@example.com" %}
-{{ email|obfuscate|raw }}
+{{ email|obfuscate }}
 ```
+
+This works in theme templates without further settings. To use the filter in the content of a page, enable Twig in the frontmatter of that page:
+```yaml
+process:
+    twig: true
+```
+
+On Grav 2.0, Twig in page content also has to be allowed for the whole site. If it is turned off, enable it in `user/config/security.yaml`:
+```yaml
+twig_content:
+    process_enabled: true
+```
+
+The markdown syntax needs neither of these settings.
+
+**Upgrading from version 0.1.0:** The `|raw` filter after `|obfuscate` is no longer needed. It still works in theme templates, but Grav 2.0 does not allow `|raw` in page content. Remove it there, otherwise the page shows the Twig code including the email address.
 
 ## Credits
 
