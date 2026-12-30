@@ -61,6 +61,17 @@ The markdown syntax needs neither of these settings.
 
 **Upgrading from version 0.1.0:** The `|raw` filter after `|obfuscate` is no longer needed. It still works in theme templates, but Grav 2.0 does not allow `|raw` in page content. Remove it there, otherwise the page shows the Twig code including the email address.
 
+### Special case: `encryptLink()`
+
+This function is not a core part of the plugin. It is a special case that I (the author) use on my own site, and you can ignore it if you only want to obfuscate email addresses.
+
+`encryptLink()` obfuscates the target of any link. It returns the values for the `data-key` and `data-coded` attributes of a link with the class `encrypted-link`:
+```twig
+{% set encrypted = encryptLink('https://example.org/page') %}
+<a class="encrypted-link" data-key="{{ encrypted['data-key'] }}" data-coded="{{ encrypted['data-coded'] }}" href="">Link</a>
+```
+The content of the link stays as it is, only its `href` is set. These links need JavaScript: without it, the `href` stays empty. In page content, the function needs the same Twig settings as the `|obfuscate` filter.
+
 ## Credits
 
 This plugin is based on the [Antispam Plugin](https://github.com/skinofthesoul/grav-plugin-antispam).

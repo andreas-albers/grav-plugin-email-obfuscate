@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    function decrypt(element) {
+    function decode(element) {
         // Split into unicode characters, as the PHP side does, so both use the same shift
         var coded = Array.from(element.getAttribute('data-coded'));
         var key = element.getAttribute('data-key');
@@ -19,6 +19,11 @@
             }
         });
 
+        return address;
+    }
+
+    function decryptEmail(element) {
+        var address = decode(element);
         var link = document.createElement('a');
         link.setAttribute('href', 'mailto:' + address);
         link.textContent = address;
@@ -26,5 +31,11 @@
         element.appendChild(link);
     }
 
-    document.querySelectorAll('.encrypted-email').forEach(decrypt);
+    function decryptLink(element) {
+        // Only set the target, the content of the link stays as it is
+        element.setAttribute('href', decode(element));
+    }
+
+    document.querySelectorAll('.encrypted-email').forEach(decryptEmail);
+    document.querySelectorAll('.encrypted-link').forEach(decryptLink);
 })();

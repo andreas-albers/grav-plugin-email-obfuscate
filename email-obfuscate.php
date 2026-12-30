@@ -4,6 +4,7 @@ namespace Grav\Plugin;
 use Grav\Common\Plugin;
 use RocketTheme\Toolbox\Event\Event;
 use Twig\TwigFilter;
+use Twig\TwigFunction;
 
 /**
  * Class EmailObfuscatePlugin
@@ -95,10 +96,13 @@ class EmailObfuscatePlugin extends Plugin
         $this->grav['twig']->twig()->addFilter(
             new TwigFilter('obfuscate', [$this, 'writeObfuscatedEmailSpan'], ['is_safe' => ['html']])
         );
+        $this->grav['twig']->twig()->addFunction(
+            new TwigFunction('encryptLink', [$this, 'encryptLink'])
+        );
     }
 
     /**
-     * Allow the obfuscate filter in page content, which Grav 2.0 renders in a Twig sandbox
+     * Allow the obfuscate filter and the encryptLink function in page content, which Grav 2.0 renders in a Twig sandbox
      *
      * @param Event $e
      */
@@ -107,6 +111,10 @@ class EmailObfuscatePlugin extends Plugin
         $filters = $e['filters'];
         $filters[] = 'obfuscate';
         $e['filters'] = $filters;
+
+        $functions = $e['functions'];
+        $functions[] = 'encryptLink';
+        $e['functions'] = $functions;
     }
 
     /**
@@ -132,6 +140,16 @@ class EmailObfuscatePlugin extends Plugin
         $txt .= htmlspecialchars($encrypted['data-coded'], ENT_QUOTES, 'UTF-8');
         $txt .= "\">$no_script_txt</span>";
         return $txt;
+    }
+
+    /**
+     * Encrypt a link, to be decrypted by decrypt-email.js
+     *
+     * @return array with the keys 'data-key' and 'data-coded'
+     */
+    public function encryptLink($url): array
+    {
+        return $this->encryptEmail((string) $url);
     }
 
     /**

@@ -1,3 +1,9 @@
+# v0.2.1
+##  12/30/2026
+
+1. [](#new)
+    * Added the `encryptLink` Twig function to obfuscate the target of any link.
+
 # v0.2.0
 ##  12/27/2026
 
